@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id       String @id @default(uuid())
+  email    String @unique
+  name     String?
+  image    String?
+
+  provider String
+  providerId String
+
+  products  Product[]
+  comments ProductComment[]
+    reviews  ProductReview[]
+
+  createdAt DateTime @default(now())
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String
+  description String?
+  slug        String    @unique
+
+  image       String?   // 👈 optional but recommended
+
+  products    Product[]
+
+  createdAt   DateTime  @default(now())
+}
+
+/* =======================
+   PRODUCT
+======================= */
+model Product {
+  id          String   @id @default(uuid())
+  title       String
+  slug        String   @unique
+  description String
+
+  price       Float
+  thumbnail   String
+  images      String[]
+
+  demoUrl     String?
+  downloadUrl String?
+
+  categoryId  String
+  category    Category  @relation(fields: [categoryId], references: [id])
+
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+
+  /* 🔥 SEO FIELDS */
+  metaTitle       String?
+  metaDescription String?
+  metaKeywords    String?
+  ogImage         String?
+
+  isFeatured  Boolean   @default(false)
+  isPublished Boolean   @default(true)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  faqs ProductFAQ[]
+  comments ProductComment[]
+  reviews  ProductReview[]
+  techStacks ProductTechStack[]
+}
+
+
+model ProductFAQ {
+  id        String   @id @default(uuid())
+  question  String
+  answer    String
+
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
+
+
+model ProductComment {
+  id        String   @id @default(uuid())
+  content   String
+
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
+
+
+model ProductReview {
+  id        String   @id @default(uuid())
+  rating    Int      // 1–5
+  comment   String?
+
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([productId, userId]) // ek user ek hi review de sakta hai
+}
+
+model ProductTechStack {
+  productId   String
+  techStackId String
+
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  techStack TechStack @relation(fields: [techStackId], references: [id], onDelete: Cascade)
+
+  @@id([productId, techStackId])
+}
+
+model TechStack {
+  id    String @id @default(uuid())
+  name  String @unique
+
+  products ProductTechStack[]
+}
