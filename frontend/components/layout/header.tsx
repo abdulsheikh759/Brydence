@@ -4,22 +4,23 @@ import * as React from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { motion, AnimatePresence } from "framer-motion"
-import { Menu, X, Search, Monitor, ShoppingBag, Bird } from "lucide-react"
+import { Menu, X, Search, Monitor, ShoppingBag, Bird, LogIn } from "lucide-react"
 import { Logo } from "@/components/ui/logo"
 import { ModeToggle } from "@/components/mode-toggle"
 import { cn } from "@/lib/utils"
+import { AuthModal } from "@/components/ui/auth-modal"
 
 const navItems = [
-  { name: "Components", href: "/components" },
-  { name: "UI Kit", href: "/ui-kits" },
+  { name: "Home", href: "/" },
+  { name: "About", href: "/about" },
   { name: "Templates", href: "/templates" },
-  { name: "Guides", href: "/guides" },
-  { name: "Change Log", href: "/changelog" },
+  { name: "Blog", href: "/blogs" },
 ]
 
 export function Header() {
   const [isOpen, setIsOpen] = React.useState(false)
   const [scrolled, setScrolled] = React.useState(false)
+  const [isAuthModalOpen, setIsAuthModalOpen] = React.useState(false)
   const pathname = usePathname()
 
   React.useEffect(() => {
@@ -38,67 +39,63 @@ export function Header() {
       )}
     >
       <div className="container mx-auto px-4 md:px-6">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between relative">
           <div className="flex items-center gap-10">
             {/* Logo - Matching Reference Image */}
             <Link href="/">
               <Logo />
             </Link>
+          </div>
 
-            {/* Desktop Navigation */}
-            <nav className="hidden xl:flex items-center gap-7">
-              {navItems.map((item) => (
+          {/* Desktop Navigation - Centered, Premium Glassmorphic Pill with White/Glow Text */}
+          <nav className="hidden xl:flex items-center gap-1 bg-neutral-950/90 dark:bg-zinc-900/80 border border-white/10 dark:border-white/5 rounded-full p-1 shadow-lg backdrop-blur-md absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2">
+            {navItems.map((item) => {
+              const isActive = item.href === "/"
+                ? pathname === "/" || pathname === "/home"
+                : pathname === item.href
+
+              return (
                 <Link
                   key={item.name}
                   href={item.href}
                   className={cn(
-                    "text-[14px] font-medium transition-colors hover:text-primary",
-                    pathname === item.href ? "text-primary" : "text-muted-foreground/80"
+                    "relative text-[14px] font-medium px-4 py-2 rounded-full transition-all duration-300",
+                    isActive
+                      ? "text-white"
+                      : "text-zinc-400 hover:text-white"
                   )}
                 >
-                  {item.name}
+                  <span className="relative z-10">{item.name}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="activeNavIndicator"
+                      className="absolute inset-0 bg-white/15 rounded-full z-0"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                    />
+                  )}
                 </Link>
-              ))}
-            </nav>
-          </div>
+              )
+            })}
+          </nav>
 
-          <div className="flex items-center gap-4">
-            {/* Search Bar - Matching Reference */}
-            <div className="hidden md:flex items-center relative group">
-              <div className="absolute left-3 text-muted-foreground group-focus-within:text-primary transition-colors">
-                <Search className="h-4 w-4" />
-              </div>
-              <input
-                type="text"
-                placeholder="Search"
-                className="h-10 w-48 lg:w-64 pl-10 pr-12 rounded-lg border border-border bg-secondary/30 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-              />
-              <div className="absolute right-2 px-1.5 py-0.5 rounded border border-border bg-background text-[10px] font-medium text-muted-foreground uppercase tracking-tighter">
-                ⌘K
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <ModeToggle />
-            </div>
-
-            <div className="hidden md:block">
-              <Link
-                href="/hire"
-                className="h-10 px-5 flex items-center justify-center rounded-lg bg-foreground text-background font-bold text-sm hover:opacity-90 transition-all shadow-md active:scale-95"
-              >
-                Hire Us
-              </Link>
-            </div>
-
-            {/* Mobile Toggle */}
-            <button
-              className="xl:hidden h-10 w-10 flex items-center justify-center rounded-lg border border-border bg-background hover:bg-secondary"
-              onClick={() => setIsOpen(!isOpen)}
+          <div className="flex items-center gap-2">
+            <ModeToggle />
+            <button 
+              onClick={() => setIsAuthModalOpen(true)}
+              className="flex items-center gap-2 h-10 px-4 rounded-lg bg-foreground text-background font-bold text-sm hover:opacity-90 transition-all shadow-md active:scale-95 cursor-pointer"
             >
-              {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              <LogIn className="w-4 h-4" />
+              <span>Login</span>
             </button>
           </div>
+
+          {/* Mobile Toggle */}
+          <button
+            className="xl:hidden h-10 w-10 flex items-center justify-center rounded-lg border border-border bg-background hover:bg-secondary"
+            onClick={() => setIsOpen(!isOpen)}
+          >
+            {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
       </div>
 
@@ -129,20 +126,24 @@ export function Header() {
                 >
                   {item.name}
                   <div className="h-6 w-6 rounded-full bg-secondary flex items-center justify-center group-hover:bg-primary/10 group-hover:text-primary transition-colors">
-                     <Bird className="h-3 w-3" />
+                    <Bird className="h-3 w-3" />
                   </div>
                 </Link>
               ))}
-              <Link
-                href="/hire"
-                className="mt-4 h-12 flex items-center justify-center rounded-xl bg-primary text-white font-bold"
+              <button
+                onClick={() => {
+                  setIsOpen(false)
+                  setIsAuthModalOpen(true)
+                }}
+                className="mt-4 h-12 flex items-center justify-center rounded-xl bg-primary text-white font-bold cursor-pointer"
               >
-                Hire Us
-              </Link>
+                login
+              </button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
+      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
     </header>
   )
 }
